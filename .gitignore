@@ -1,0 +1,46 @@
+# Private documents and pictures of them: never commit
+/study material/
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.od[tps]
+*.epub
+*.zip
+*.rar
+*.7z
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.heic
+*.tif
+*.tiff
+*.gif
+*.avif
+*.heif
+*.bmp
+*.rtf
+*.tar*
+
+# Local-only files
+.claude/
+.env
+.env.*
+*.env
+*.local
+*compose*.yml
+*compose*.yaml
+!compose.example.yml
+*.pem
+*.key
+id_*
+*.cfg
+
+# Build output
+node_modules/
+dist/
+*.log

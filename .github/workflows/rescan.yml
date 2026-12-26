@@ -1,0 +1,44 @@
+name: rescan
+
+# The Go standard library is part of the binary, so a released image can become
+# vulnerable without any change in this repo. This job fails when that happens:
+# merge the Dependabot update of the base image and release a new version tag.
+# GitHub switches this schedule off after 60 days without activity in the repo.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [ -z "$tag" ]; then
+            echo "::notice::Nothing is released yet, so there is nothing to scan"
+            exit 0
+          fi
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${tag#v}" >> "$GITHUB_OUTPUT"
+      - name: trivy scan
+        if: steps.latest.outputs.image != ''
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: v0.77.0 # keep equal to ci.yml
+          image-ref: ${{ steps.latest.outputs.image }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true

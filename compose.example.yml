@@ -1,0 +1,43 @@
+# Example Docker Compose file. Copy to compose.yml (gitignored) and adjust.
+#
+#   docker compose pull && docker compose up -d     # also how you update
+#
+# The image is built and published by CI on every version tag (amd64 + arm64).
+# Pin both the version and its digest, so a moved or replaced tag can never
+# change what runs. The digest is in the GitHub Release notes of that version
+# ("Image" section), or ask the registry:
+#
+#   docker buildx imagetools inspect ghcr.io/justinbulters/buhlmann:<version>
+#
+# Verify the build provenance before deploying:
+#
+#   gh attestation verify oci://ghcr.io/justinbulters/buhlmann:<version> --owner JustinBulters
+#
+# To update: change version and digest, then pull and up -d again.
+#
+# The app speaks plain HTTP; put it behind a TLS-terminating reverse proxy.
+# The site stores nothing, so there are no volumes.
+services:
+  buhlmann:
+    image: ghcr.io/justinbulters/buhlmann:<version>@sha256:<digest>
+    container_name: buhlmann
+    restart: unless-stopped
+    # Published on loopback only: reachable for a reverse proxy on this host.
+    # If the proxy runs on another host, bind to the LAN address that faces it
+    # instead, e.g. "192.0.2.10:8080:8080", and firewall the port to that host
+    # (Docker's own rules bypass UFW/firewalld; use the DOCKER-USER chain).
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    environment:
+      GOMEMLIMIT: 48MiB # makes Go clean up before it reaches mem_limit
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"
